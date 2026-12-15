@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1F3A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Banco XYZ" />
+  <title>Banco XYZ — Transferência Entre Contas Próprias</title>
+
+  <style>
+    :root {
+      --primary: #0B1F3A;
+      --primary-light: #163560;
+      --accent: #FF6B00;
+      --accent-hover: #E05E00;
+      --bg: #F3F6FA;
+      --surface: #FFFFFF;
+      --text: #102A43;
+      --muted: #627D98;
+      --border: #D9E2EC;
+      --success: #0E9F6E;
+      --success-bg: #DEF7EC;
+      --warning: #855306;
+      --warning-bg: #FDF6B2;
+      --danger: #E02424;
+      --danger-bg: #FDE8E8;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(11, 31, 58, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: 0.3px;
+    }
+
+    button.brand {
+      color: inherit;
+      border: 0;
+      background: none;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .topbar:not(.demo-entry) button.brand:disabled {
+      cursor: wait;
+    }
+
+    button.brand:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 4px;
+      border-radius: 4px;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.78rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 800;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .network-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .network-pill.weak {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border-color: var(--warning);
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #31C48D;
+    }
+
+    .network-pill.weak .dot {
+      background: var(--warning);
+    }
+
+    /* Layout Container (Mobile + Tablet) */
+    .app-shell {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .app-shell.authenticated {
+        grid-template-columns: 320px 1fr;
+        align-items: start;
+        padding: 28px 24px;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--primary);
+    }
+
+    .card-subtitle {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+      line-height: 1.4;
+    }
+
+    /* Sidebar on Tablet */
+    .tablet-sidebar {
+      display: none;
+    }
+
+    @media (min-width: 768px) {
+      .app-shell.authenticated .tablet-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+    }
+
+    .account-mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .account-mini.highlight {
+      border-left: 4px solid var(--accent);
+    }
+
+    .acc-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .acc-number {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 2px 0 8px;
+    }
+
+    .acc-balance {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Login Box */
+    .login-wrapper {
+      max-width: 440px;
+      margin: 24px auto;
+      width: 100%;
+    }
+
+    .security-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #EBF4FF;
+      color: var(--primary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    /* Forms */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .quick-amounts {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .chip-btn {
+      background: #F0F4F8;
+      border: 1px solid var(--border);
+      color: var(--primary);
+      padding: 8px 4px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      background: #E2E8F0;
+    }
+
+    .demo-entry .top-controls { display: none; }
+    .demo-entry button.brand { cursor: default; }
+    .demo-account-card {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 0 0 18px;
+    }
+    .demo-account-card div {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      background: #FAFBFD;
+    }
+    .login-method {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #F0F4F8;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+    .login-method-btn {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      padding: 8px 4px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .login-method-btn.active {
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(15, 42, 67, 0.12);
+    }
+    .login-ag-conta {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 10px;
+    }
+
+    /* First-access coach mark */
+    .coach-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 42, 67, 0.55);
+      z-index: 60;
+    }
+    .coach-overlay.show {
+      display: block;
+    }
+    .coach-highlight {
+      position: relative;
+      z-index: 61;
+      box-shadow: 0 0 0 4px #fff, 0 0 0 10px rgba(255, 122, 26, 0.55);
+      border-radius: 12px;
+    }
+    .coach-tip {
+      position: fixed;
+      max-width: 320px;
+      width: calc(100% - 32px);
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px 16px 12px;
+      box-shadow: 0 12px 32px rgba(15, 42, 67, 0.35);
+      z-index: 62;
+    }
+    .coach-tip::before {
+      content: "";
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      margin-left: -8px;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-bottom: 8px solid #fff;
+    }
+    .coach-title {
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+      font-size: 0.98rem;
+    }
+    .coach-text {
+      font-size: 0.88rem;
+      color: var(--text);
+      margin: 0;
+      line-height: 1.45;
+    }
+    .coach-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .coach-skip {
+      background: none;
+      border: none;
+      color: #5A7185;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 8px 4px;
+    }
+    .coach-ok {
+      width: auto;
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      margin-top: 0;
+    }
+    .eye-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+    }
+    .eye-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+    .demo-account-card dt { color: #415A73; font-size: 0.80rem; }
+    .demo-account-card dd { margin-top: 4px; font-weight: 700; color: var(--primary); }
+
+    .demo-pin {
+      background: #FAFBFD;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .demo-pin-label {
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .demo-pin-value {
+      color: var(--primary);
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: block;
+      margin-top: 4px;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .btn-primary {
+      background: #BD4300;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #9B3500;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--primary);
+      color: #fff;
+      margin-top: 10px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      margin-top: 10px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    @media (min-width: 540px) {
+      .btn-row.two-cols {
+        grid-template-columns: 1fr 1fr;
+      }
+      .btn-row.two-cols .btn {
+        margin-top: 0;
+      }
+    }
+
+    /* Home Account Grid */
+    .accounts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 540px) {
+      .accounts-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .account-box {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #FAFBFD;
+    }
+
+    /* Summary Table */
+    .summary-list {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+    }
+
+    .summary-row span:first-child {
+      color: var(--muted);
+    }
+
+    .summary-row span:last-child {
+      font-weight: 700;
+      text-align: right;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+
+    @media (max-width: 359px) {
+      .topbar { padding-inline: 12px; gap: 8px; }
+      .brand { font-size: 0.9rem; gap: 6px; }
+      .network-pill { padding-inline: 8px; }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    #screen-confirm .summary-row {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      align-items: baseline;
+      gap: 8px;
+      padding: 10px 12px;
+    }
+
+    @media (max-width: 359px) {
+      #screen-confirm .summary-row { padding-inline: 8px; }
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .alert-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #F8B4B4;
+    }
+
+    .alert-warning {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid #FACA15;
+    }
+
+    .alert-success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #84E1BC;
+    }
+
+    /* Receipt Header */
+    .receipt-banner {
+      text-align: center;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--success-bg);
+      color: var(--success);
+      margin-bottom: 16px;
+    }
+
+    .receipt-banner.pending {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    .receipt-amount {
+      font-size: 1.7rem;
+      font-weight: 800;
+      margin: 6px 0 2px;
+    }
+
+    .tx-history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .tx-history-item:last-child {
+      border-bottom: none;
+    }
+
+    .badge-status {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .badge-status.pending {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    /* Stepper */
+    .stepper {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .step-bar {
+      height: 5px;
+      flex: 1;
+      border-radius: 99px;
+      background: var(--border);
+    }
+
+    .step-bar.active {
+      background: var(--accent);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+      padding: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION -->
+  <header id="appHeader" class="topbar demo-entry">
+    <button id="btnBrandHome" class="brand" type="button" disabled aria-label="Banco XYZ Mobile, ir para o início">
+      <span class="brand-badge">XYZ</span>
+      <span>Banco XYZ Mobile</span>
+    </button>
+    <div class="top-controls">
+      <button id="networkToggle" class="network-pill" type="button" title="Simular conexão instável" aria-label="Simular conexão instável" aria-pressed="false">
+        <span class="dot"></span>
+        <span id="networkLabel">Rede 4G Estável</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main id="appShell" class="app-shell">
+
+    <!-- TABLET PERSISTENT SIDEBAR (visible >= 768px when logged in) -->
+    <aside class="tablet-sidebar" aria-label="Resumo rápido de contas">
+      <div class="account-mini highlight">
+        <div class="acc-label">Conta Corrente</div>
+        <div class="acc-number">Ag 0014 • CC 48291-0</div>
+        <div class="acc-balance" id="sideCheckingBal">R$ 4.850,00</div>
+      </div>
+      <div class="account-mini">
+        <div class="acc-label">Conta Poupança</div>
+        <div class="acc-number">Ag 0014 • CP 99104-3</div>
+        <div class="acc-balance" id="sideSavingsBal">R$ 12.300,00</div>
+      </div>
+      <div class="account-mini">
+        <div class="acc-label">Segurança e Conformidade</div>
+        <div class="acc-number" style="margin-bottom:0;">
+          Sessão protegida • Antifraude ativo • Proteção contra transferências duplicadas.
+        </div>
+      </div>
+    </aside>
+
+    <!-- DYNAMIC SCREENS AREA -->
+    <section>
+
+      <!-- SCREEN 1: LOGIN -->
+      <div id="screen-login" class="screen active">
+        <div class="login-wrapper">
+          <div class="card">
+            <div class="security-tag">🔒 Autenticação Forte • Demo, Case Banco XYZ</div>
+            <h1 class="card-title">Acesse sua conta</h1>
+            <p class="card-subtitle">
+              Entre com biometria ou senha para movimentar suas contas no celular ou tablet.
+            </p>
+
+            <div class="login-method" role="tablist" aria-label="Forma de acesso">
+              <button id="tabCpf" class="login-method-btn active" type="button" role="tab" aria-selected="true">CPF</button>
+              <button id="tabAgencia" class="login-method-btn" type="button" role="tab" aria-selected="false">Agência e Conta</button>
+            </div>
+
+            <div class="form-group" id="groupCpf">
+              <label for="userId">CPF / Documento do Cliente</label>
+              <input id="userId" type="text" value="123.456.789-00" autocomplete="username" />
+            </div>
+
+            <div class="login-ag-conta" id="groupAgenciaConta" style="display:none;">
+              <div class="form-group">
+                <label for="userAgencia">Agência</label>
+                <input id="userAgencia" type="text" value="0014" inputmode="numeric" />
+              </div>
+              <div class="form-group">
+                <label for="userConta">Conta</label>
+                <input id="userConta" type="text" value="48291-0" inputmode="numeric" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="userPin">Senha de Acesso (6 dígitos)</label>
+              <input id="userPin" type="password" value="123456" maxlength="6" inputmode="numeric" />
+            </div>
+
+            <div class="btn-row">
+              <button id="btnPasswordLogin" class="btn btn-secondary" type="button" style="margin-top:0;">Entrar com Senha</button>
+              <button id="btnBiometric" class="btn btn-primary" type="button">👆 Entrar com Biometria</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 2: HOME WITH ACCOUNTS -->
+      <div id="screen-home" class="screen">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px;">
+            <div>
+              <h2 class="card-title">Olá, Clara Mendes</h2>
+              <p class="card-subtitle" style="margin-bottom:0; display:flex; align-items:center; gap:6px;">
+                Posição consolidada das suas contas próprias
+                <button id="btnToggleBalance" class="eye-btn" type="button" aria-label="Ocultar saldos" aria-pressed="false">
+                  <svg id="eyeOpenIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg id="eyeClosedIcon" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+              </p>
+            </div>
+            <button id="btnLogout" class="chip-btn" type="button">Sair</button>
+          </div>
+
+          <div class="accounts-grid">
+            <div class="account-box">
+              <div class="acc-label">Conta Corrente</div>
+              <div class="acc-number">Ag 0014 • CC 48291-0</div>
+              <div class="acc-balance" id="homeCheckingBal">R$ 4.850,00</div>
+            </div>
+            <div class="account-box">
+              <div class="acc-label">Conta Poupança</div>
+              <div class="acc-number">Ag 0014 • CP 99104-3</div>
+              <div class="acc-balance" id="homeSavingsBal">R$ 12.300,00</div>
+            </div>
+          </div>
+
+          <button id="btnGoTransfer" class="btn btn-primary" type="button">
+            ⇄ Nova Transferência entre Contas Próprias
+          </button>
+
+          <div style="margin-top:24px;">
+            <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:8px; color:var(--primary);">
+              Últimas movimentações
+            </h3>
+            <div id="historyList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 3: NEW TRANSFER -->
+      <div id="screen-transfer" class="screen">
+        <div class="card">
+          <div class="stepper">
+            <div class="step-bar active"></div>
+            <div class="step-bar"></div>
+            <div class="step-bar"></div>
+          </div>
+
+          <h2 class="card-title">Nova Transferência Própria</h2>
+          <p class="card-subtitle">Mova dinheiro entre suas contas sem pagar tarifa.</p>
+
+          <div id="transferAlert" class="alert alert-danger" role="alert"></div>
+
+          <div class="form-group">
+            <label for="fromAccount">Conta de Origem</label>
+            <select id="fromAccount">
+              <option value="checking">Conta Corrente (CC 48291-0) — Saldo: R$ 4.850,00</option>
+              <option value="savings">Conta Poupança (CP 99104-3) — Saldo: R$ 12.300,00</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="toAccount">Conta de Destino</label>
+            <select id="toAccount">
+              <option value="savings">Conta Poupança (CP 99104-3)</option>
+              <option value="checking">Conta Corrente (CC 48291-0)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="amountInput">Valor da Transferência (R$)</label>
+            <input id="amountInput" type="number" step="0.01" min="1" placeholder="0,00" inputmode="decimal" />
+            <div class="quick-amounts">
+              <button class="chip-btn" type="button" data-val="50">R$ 50</button>
+              <button class="chip-btn" type="button" data-val="100">R$ 100</button>
+              <button class="chip-btn" type="button" data-val="250">R$ 250</button>
+              <button class="chip-btn" type="button" data-val="500">R$ 500</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="memoInput">Descrição (opcional)</label>
+            <input id="memoInput" type="text" maxlength="40" placeholder="Ex.: Reserva mensal" />
+          </div>
+
+          <div class="btn-row two-cols">
+            <button id="btnBackHome1" class="btn btn-outline" type="button">Cancelar</button>
+            <button id="btnReviewTransfer" class="btn btn-primary" type="button">Revisar Transferência</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 4: CONFIRMATION -->
+      <div id="screen-confirm" class="screen">
+        <div class="card">
+          <div class="stepper">
+            <div class="step-bar active"></div>
+            <div class="step-bar active"></div>
+            <div class="step-bar"></div>
+          </div>
+
+          <h2 class="card-title">Confirmar Operação</h2>
+          <p class="card-subtitle">Confira a origem, o destino e o valor. Depois, confirme usando o PIN de teste exibido abaixo.</p>
+
+          <div id="weakNetNotice" class="alert alert-warning">
+            ⚠️ <strong>Sua conexão está instável.</strong> Depois de confirmar, aguarde. Não é preciso enviar a transferência de novo.
+          </div>
+
+          <div id="confirmAlert" class="alert alert-danger" role="alert"></div>
+          <div id="transferStatus" class="sr-only" role="status"></div>
+
+          <div class="summary-list">
+            <div class="summary-row">
+              <span>Operação</span>
+              <span>Transferência própria</span>
+            </div>
+            <div class="summary-row">
+              <span>Origem</span>
+              <span id="confFrom">—</span>
+            </div>
+            <div class="summary-row">
+              <span>Destino</span>
+              <span id="confTo">—</span>
+            </div>
+            <div class="summary-row">
+              <span>Valor</span>
+              <span id="confAmount" style="color:var(--primary); font-size:1.05rem;">—</span>
+            </div>
+            <div class="summary-row">
+              <span>Tarifa</span>
+              <span>R$ 0,00 (Isento)</span>
+            </div>
+            <div class="summary-row">
+              <span>Descrição</span>
+              <span id="confMemo">—</span>
+            </div>
+          </div>
+
+          <div class="form-group demo-pin">
+            <span class="demo-pin-label">PIN fictício da transferência</span>
+            <span class="demo-pin-value">2026</span>
+          </div>
+
+          <div class="btn-row two-cols">
+            <button id="btnBackTransfer" class="btn btn-outline" type="button">Voltar e Editar</button>
+            <button id="btnExecuteTransfer" class="btn btn-primary" type="button">
+              Confirmar com PIN de teste
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 5: RECEIPT -->
+      <div id="screen-receipt" class="screen">
+        <div class="card">
+          <div class="stepper">
+            <div class="step-bar active"></div>
+            <div class="step-bar active"></div>
+            <div class="step-bar active"></div>
+          </div>
+
+          <div id="receiptBanner" class="receipt-banner">
+            <div id="receiptStatusTitle" tabindex="-1" role="heading" aria-level="2" style="font-weight:700; font-size:0.95rem;"><span aria-hidden="true">✓</span> Transferência Concluída</div>
+            <div id="receiptAmount" class="receipt-amount">R$ 0,00</div>
+            <div id="receiptTimestamp" style="font-size:0.8rem;">—</div>
+          </div>
+
+          <div id="pendingExplainAlert" class="alert alert-warning">
+            Mesmo com a falha na conexão, o dinheiro saiu da sua conta uma única vez.
+          </div>
+
+          <div class="summary-list">
+            <div class="summary-row">
+              <span>ID da Transação</span>
+              <span id="recId">—</span>
+            </div>
+            <div class="summary-row">
+              <span>Código de proteção contra duplicidade</span>
+              <span id="recIdem">—</span>
+            </div>
+            <div class="summary-row">
+              <span>Origem</span>
+              <span id="recFrom">—</span>
+            </div>
+            <div class="summary-row">
+              <span>Destino</span>
+              <span id="recTo">—</span>
+            </div>
+            <div class="summary-row">
+              <span>Autenticação</span>
+              <span>2FA + Antifraude Aprovados</span>
+            </div>
+          </div>
+
+          <div class="btn-row two-cols">
+            <button id="btnCopyReceipt" class="btn btn-outline" type="button">Copiar Comprovante</button>
+            <button id="btnDoneHome" class="btn btn-primary" type="button">Voltar ao Início</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- First-access coach mark -->
+      <div id="coachOverlay" class="coach-overlay" aria-hidden="true">
+        <div id="coachTip" class="coach-tip" role="dialog" aria-label="Dica de boas-vindas">
+          <div class="coach-title">👋 Primeira vez por aqui?</div>
+          <p class="coach-text">
+            Toque em <strong>“Nova Transferência”</strong> para simular uma transferência entre suas contas.
+            O PIN fictício é 2026.
+          </p>
+          <div class="coach-actions">
+            <button id="btnCoachSkip" class="coach-skip" type="button">Pular</button>
+            <button id="btnCoachOk" class="btn btn-primary coach-ok" type="button">Entendi</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="footer-note">
+    Protótipo Banco XYZ • Dados fictícios para avaliação
+  </footer>
+
+  <script>
+    // ==========================================
+    // 1. PWA MANIFEST & SERVICE WORKER (INLINE)
+    // ==========================================
+    (function setupPWA() {
+      const manifest = {
+        name: "Banco XYZ Mobile",
+        short_name: "Banco XYZ",
+        description: "Aplicativo mobile responsivo do Banco XYZ para transferências e pagamentos.",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#F3F6FA",
+        theme_color: "#0B1F3A",
+        icons: [
+          {
+            src: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#0B1F3A"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#FF6B00" font-family="Arial,sans-serif" font-weight="bold" font-size="68">XYZ</text></svg>'),
+            sizes: "192x192",
+            type: "image/svg+xml"
+          },
+          {
+            src: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0B1F3A"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#FF6B00" font-family="Arial,sans-serif" font-weight="bold" font-size="180">XYZ</text></svg>'),
+            sizes: "512x512",
+            type: "image/svg+xml"
+          }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const manifestURL = URL.createObjectURL(manifestBlob);
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = manifestURL;
+      document.head.appendChild(link);
+
+      if ("serviceWorker" in navigator) {
+        const swCode = `
+          const CACHE_NAME = 'banco-xyz-v1';
+          self.addEventListener('install', (event) => {
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (event) => {
+            event.respondWith(
+              fetch(event.request).catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        const swURL = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swURL).catch(() => {});
+      }
+    })();
+
+    // ==========================================
+    // 2. APPLICATION STATE (FICTIONAL DATA)
+    // ==========================================
+    const state = {
+      weakNetwork: false,
+      isSubmitting: false,
+      accounts: {
+        checking: { name: "Conta Corrente (CC 48291-0)", short: "Conta Corrente", balance: 4850.00 },
+        savings: { name: "Conta Poupança (CP 99104-3)", short: "Conta Poupança", balance: 12300.00 }
+      },
+      draft: {
+        from: "checking",
+        to: "savings",
+        amount: 0,
+        memo: "",
+        idempotencyKey: ""
+      },
+      history: [
+        { title: "Conta Corrente → Poupança", date: "Ontem, 18:42", amount: 300.00, status: "Concluída" },
+        { title: "Poupança → Conta Corrente", date: "04/12, 09:15", amount: 150.00, status: "Concluída" }
+      ]
+    };
+
+    const fmtMoney = (val) => val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    // ==========================================
+    // 3. UI HELPERS & NAVIGATION
+    // ==========================================
+    function showScreen(screenId) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(screenId).classList.add("active");
+
+      const shell = document.getElementById("appShell");
+      const onDemoEntry = screenId === "screen-login";
+      document.getElementById("appHeader").classList.toggle("demo-entry", onDemoEntry);
+      document.getElementById("btnBrandHome").disabled = onDemoEntry;
+      if (onDemoEntry) {
+        shell.classList.remove("authenticated");
+      } else {
+        shell.classList.add("authenticated");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Balance visibility toggle (eye) on home balances.
+    let balancesHidden = false;
+    document.getElementById("btnToggleBalance").addEventListener("click", () => {
+      balancesHidden = !balancesHidden;
+      document.getElementById("eyeOpenIcon").style.display = balancesHidden ? "none" : "";
+      document.getElementById("eyeClosedIcon").style.display = balancesHidden ? "" : "none";
+      const eyeBtn = document.getElementById("btnToggleBalance");
+      eyeBtn.setAttribute("aria-pressed", String(balancesHidden));
+      eyeBtn.setAttribute("aria-label", balancesHidden ? "Mostrar saldos" : "Ocultar saldos");
+      updateBalancesUI();
+    });
+
+    function updateBalancesUI() {
+      const cBal = fmtMoney(state.accounts.checking.balance);
+      const sBal = fmtMoney(state.accounts.savings.balance);
+      const cShown = balancesHidden ? "R$ ••••••" : cBal;
+      const sShown = balancesHidden ? "R$ ••••••" : sBal;
+
+      document.getElementById("homeCheckingBal").textContent = cShown;
+      document.getElementById("homeSavingsBal").textContent = sShown;
+      document.getElementById("sideCheckingBal").textContent = cShown;
+      document.getElementById("sideSavingsBal").textContent = sShown;
+
+      const fromSel = document.getElementById("fromAccount");
+      fromSel.options[0].text = `Conta Corrente (CC 48291-0) — Saldo: ${cBal}`;
+      fromSel.options[1].text = `Conta Poupança (CP 99104-3) — Saldo: ${sBal}`;
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      list.innerHTML = state.history.map(item => `
+        <div class="tx-history-item">
+          <div>
+            <div style="font-weight:600; color:var(--text);">${item.title}</div>
+            <div style="font-size:0.78rem; color:var(--muted);">${item.date}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700; color:var(--primary);">${fmtMoney(item.amount)}</div>
+            <span class="badge-status">${item.status}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function showAlert(id, msg) {
+      const el = document.getElementById(id);
+      if (!msg) {
+        el.classList.remove("show");
+        el.textContent = "";
+        return;
+      }
+      el.textContent = msg;
+      el.classList.add("show");
+    }
+
+    // ==========================================
+    // 4. EVENT LISTENERS
+    // ==========================================
+    // Network simulation toggle
+    document.getElementById("networkToggle").addEventListener("click", () => {
+      if (state.isSubmitting) return;
+      state.weakNetwork = !state.weakNetwork;
+      const pill = document.getElementById("networkToggle");
+      const label = document.getElementById("networkLabel");
+      pill.setAttribute("aria-pressed", String(state.weakNetwork));
+      if (state.weakNetwork) {
+        pill.classList.add("weak");
+        label.textContent = "Rede 3G Instável";
+      } else {
+        pill.classList.remove("weak");
+        label.textContent = "Rede 4G Estável";
+      }
+    });
+
+    // Demo access does not collect or validate any personal information.
+    function handleDemoLogin() {
+      updateBalancesUI();
+      renderHistory();
+      showScreen("screen-home");
+      maybeShowCoachMark();
+    }
+
+    // First-access coach mark: points to "Nova Transferência", shown once.
+    function maybeShowCoachMark() {
+      let seen = false;
+      try { seen = localStorage.getItem("bx_coach_seen") === "1"; } catch (e) {}
+      if (seen) return;
+      document.getElementById("coachOverlay").classList.add("show");
+      document.getElementById("btnGoTransfer").classList.add("coach-highlight");
+      positionCoachTip();
+    }
+    function positionCoachTip() {
+      const tip = document.getElementById("coachTip");
+      const r = document.getElementById("btnGoTransfer").getBoundingClientRect();
+      const gap = 14;
+      let top = r.bottom + gap;
+      const maxLeft = window.innerWidth - tip.offsetWidth - 16;
+      const left = Math.min(Math.max(16, r.left + r.width / 2 - tip.offsetWidth / 2), Math.max(16, maxLeft));
+      if (top + tip.offsetHeight > window.innerHeight - 12) {
+        top = Math.max(12, r.top - tip.offsetHeight - gap);
+      }
+      tip.style.top = top + "px";
+      tip.style.left = left + "px";
+    }
+    function dismissCoachMark(permanent) {
+      document.getElementById("coachOverlay").classList.remove("show");
+      document.getElementById("btnGoTransfer").classList.remove("coach-highlight");
+      if (permanent) {
+        try { localStorage.setItem("bx_coach_seen", "1"); } catch (e) {}
+      }
+    }
+    document.getElementById("btnCoachSkip").addEventListener("click", () => dismissCoachMark(false));
+    document.getElementById("btnCoachOk").addEventListener("click", () => dismissCoachMark(true));
+    document.getElementById("coachOverlay").addEventListener("click", (e) => {
+      if (e.target === document.getElementById("coachOverlay")) dismissCoachMark(false);
+    });
+    window.addEventListener("resize", () => {
+      if (document.getElementById("coachOverlay").classList.contains("show")) positionCoachTip();
+    });
+    document.getElementById("btnBiometric").addEventListener("click", handleDemoLogin);
+    document.getElementById("btnPasswordLogin").addEventListener("click", handleDemoLogin);
+
+    // Access-method toggle: CPF or Agência e Conta (both fictitious).
+    const tabCpf = document.getElementById("tabCpf");
+    const tabAgencia = document.getElementById("tabAgencia");
+    function setLoginMethod(method) {
+      const byAgency = method === "agencia";
+      tabCpf.classList.toggle("active", !byAgency);
+      tabAgencia.classList.toggle("active", byAgency);
+      tabCpf.setAttribute("aria-selected", String(!byAgency));
+      tabAgencia.setAttribute("aria-selected", String(byAgency));
+      document.getElementById("groupCpf").style.display = byAgency ? "none" : "block";
+      document.getElementById("groupAgenciaConta").style.display = byAgency ? "grid" : "none";
+    }
+    tabCpf.addEventListener("click", () => setLoginMethod("cpf"));
+    tabAgencia.addEventListener("click", () => setLoginMethod("agencia"));
+    document.getElementById("btnLogout").addEventListener("click", () => showScreen("screen-login"));
+
+    // Go to New Transfer
+    document.getElementById("btnGoTransfer").addEventListener("click", () => {
+      showAlert("transferAlert", "");
+      document.getElementById("amountInput").value = "";
+      document.getElementById("memoInput").value = "";
+      showScreen("screen-transfer");
+    });
+
+    document.getElementById("btnBackHome1").addEventListener("click", () => showScreen("screen-home"));
+
+    // Auto-switch destination account when origin changes
+    document.getElementById("fromAccount").addEventListener("change", (e) => {
+      const toSel = document.getElementById("toAccount");
+      toSel.value = e.target.value === "checking" ? "savings" : "checking";
+    });
+
+    // Quick amount chips
+    document.querySelectorAll(".chip-btn[data-val]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("amountInput").value = Number(btn.dataset.val).toFixed(2);
+      });
+    });
+
+    // Review Transfer
+    document.getElementById("btnReviewTransfer").addEventListener("click", () => {
+      const from = document.getElementById("fromAccount").value;
+      const to = document.getElementById("toAccount").value;
+      const amount = parseFloat(document.getElementById("amountInput").value);
+      const memo = document.getElementById("memoInput").value.trim() || "Entre contas próprias";
+
+      if (from === to) {
+        showAlert("transferAlert", "Selecione contas diferentes para origem e destino.");
+        return;
+      }
+      if (!amount || amount <= 0) {
+        showAlert("transferAlert", "Informe um valor válido maior que zero.");
+        return;
+      }
+      if (amount > state.accounts[from].balance) {
+        showAlert(
+          "transferAlert",
+          `Saldo insuficiente na ${state.accounts[from].short}. Disponível: ${fmtMoney(state.accounts[from].balance)}.`
+        );
+        return;
+      }
+
+      showAlert("transferAlert", "");
+      state.draft = {
+        from,
+        to,
+        amount,
+        memo,
+        idempotencyKey: "IDEM-" + Math.random().toString(36).substring(2, 10).toUpperCase()
+      };
+
+      document.getElementById("confFrom").textContent = state.accounts[from].name.replace(/^Conta /, "");
+      document.getElementById("confTo").textContent = state.accounts[to].name.replace(/^Conta /, "");
+      document.getElementById("confAmount").textContent = fmtMoney(amount);
+      document.getElementById("confMemo").textContent = memo;
+
+      if (state.weakNetwork) {
+        document.getElementById("weakNetNotice").classList.add("show");
+      } else {
+        document.getElementById("weakNetNotice").classList.remove("show");
+      }
+
+      showAlert("confirmAlert", "");
+      showScreen("screen-confirm");
+    });
+
+    document.getElementById("btnBrandHome").addEventListener("click", () => {
+      if (state.isSubmitting || !document.getElementById("appShell").classList.contains("authenticated")) return;
+      showScreen("screen-home");
+    });
+
+    document.getElementById("btnBackTransfer").addEventListener("click", () => {
+      if (!state.isSubmitting) showScreen("screen-transfer");
+    });
+
+    function setTransferNavigationLocked(locked) {
+      for (const id of ["btnBrandHome", "btnBackTransfer", "networkToggle"]) {
+        document.getElementById(id).disabled = locked;
+      }
+    }
+
+    // Execute Transfer (with idempotency lock & weak-network latency simulation)
+    document.getElementById("btnExecuteTransfer").addEventListener("click", () => {
+      if (state.isSubmitting) return; // Prevents duplicate debit on double-tap
+
+      showAlert("confirmAlert", "");
+      state.isSubmitting = true;
+      setTransferNavigationLocked(true);
+      const btn = document.getElementById("btnExecuteTransfer");
+      btn.disabled = true;
+      btn.textContent = state.weakNetwork
+        ? "Confirmando sua transferência. Aguarde…"
+        : "Validando antifraude e processando...";
+
+      document.getElementById("transferStatus").textContent = "Confirmando sua transferência. Aguarde.";
+      const delay = state.weakNetwork ? 2400 : 700;
+
+      setTimeout(() => {
+        const { from, to, amount, idempotencyKey } = state.draft;
+
+        // Apply ledger update
+        state.accounts[from].balance -= amount;
+        state.accounts[to].balance += amount;
+        updateBalancesUI();
+
+        const now = new Date();
+        const stamp = now.toLocaleDateString("pt-BR") + " às " + now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        const txId = "XYZ-" + Date.now().toString().slice(-8);
+
+        state.history.unshift({
+          title: `${state.accounts[from].short} → ${state.accounts[to].short}`,
+          date: "Agora • " + stamp,
+          amount,
+          status: "Concluída"
+        });
+        renderHistory();
+
+        // Populate Receipt
+        document.getElementById("receiptAmount").textContent = fmtMoney(amount);
+        document.getElementById("receiptTimestamp").textContent = stamp;
+        document.getElementById("recId").textContent = txId;
+        document.getElementById("recIdem").textContent = idempotencyKey;
+        document.getElementById("recFrom").textContent = state.accounts[from].name;
+        document.getElementById("recTo").textContent = state.accounts[to].name;
+
+        const pendingAlert = document.getElementById("pendingExplainAlert");
+        if (state.weakNetwork) {
+          pendingAlert.classList.add("show");
+        } else {
+          pendingAlert.classList.remove("show");
+        }
+
+        state.isSubmitting = false;
+        setTransferNavigationLocked(false);
+        btn.disabled = false;
+        btn.textContent = "Confirmar com PIN de teste";
+        document.getElementById("transferStatus").textContent = "";
+        showScreen("screen-receipt");
+        document.getElementById("receiptStatusTitle").focus({ preventScroll: true });
+      }, delay);
+    });
+
+    // Copy Receipt
+    document.getElementById("btnCopyReceipt").addEventListener("click", async () => {
+      const text = [
+        "COMPROVANTE BANCO XYZ",
+        `Valor: ${document.getElementById("receiptAmount").textContent}`,
+        `Data: ${document.getElementById("receiptTimestamp").textContent}`,
+        `ID: ${document.getElementById("recId").textContent}`,
+        `Origem: ${document.getElementById("recFrom").textContent}`,
+        `Destino: ${document.getElementById("recTo").textContent}`
+      ].join("\n");
+
+      const btn = document.getElementById("btnCopyReceipt");
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "✓ Comprovante Copiado";
+      } catch {
+        btn.textContent = "Não foi possível copiar";
+      }
+      setTimeout(() => { btn.textContent = "Copiar Comprovante"; }, 2000);
+    });
+
+    document.getElementById("btnDoneHome").addEventListener("click", () => showScreen("screen-home"));
+  </script>
+</body>
+</html>

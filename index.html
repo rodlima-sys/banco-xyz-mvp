@@ -393,7 +393,8 @@
       background: rgba(15, 42, 67, 0.55);
       z-index: 60;
     }
-    .coach-overlay.show {
+    .coach-overlay.show,
+    .coach-overlay.show + .coach-tip {
       display: block;
     }
     .coach-highlight {
@@ -403,8 +404,10 @@
       border-radius: 12px;
     }
     .coach-tip {
+      display: none;
       position: fixed;
       max-width: 320px;
+      max-height: calc(100% - 24px);
       width: calc(100% - 32px);
       background: #fff;
       border-radius: 14px;
@@ -416,11 +419,23 @@
       content: "";
       position: absolute;
       top: -8px;
-      left: 50%;
+      left: var(--coach-arrow-x, 50%);
       margin-left: -8px;
       border-left: 8px solid transparent;
       border-right: 8px solid transparent;
       border-bottom: 8px solid #fff;
+    }
+    .coach-tip[data-placement="above"]::before {
+      top: auto;
+      bottom: -8px;
+      border-bottom: 0;
+      border-top: 8px solid #fff;
+    }
+    .coach-tip[data-placement="floating"] {
+      overflow-y: auto;
+    }
+    .coach-tip[data-placement="floating"]::before {
+      content: none;
     }
     .coach-title {
       font-weight: 700;
@@ -1038,17 +1053,16 @@
       </div>
 
       <!-- First-access coach mark -->
-      <div id="coachOverlay" class="coach-overlay" aria-hidden="true">
-        <div id="coachTip" class="coach-tip" role="dialog" aria-label="Dica de boas-vindas">
-          <div class="coach-title">👋 Primeira vez por aqui?</div>
-          <p class="coach-text">
-            Toque em <strong>“Nova Transferência”</strong> para simular uma transferência entre suas contas.
-            O PIN fictício é 2026.
-          </p>
-          <div class="coach-actions">
-            <button id="btnCoachSkip" class="coach-skip" type="button">Pular</button>
-            <button id="btnCoachOk" class="btn btn-primary coach-ok" type="button">Entendi</button>
-          </div>
+      <div id="coachOverlay" class="coach-overlay" aria-hidden="true"></div>
+      <div id="coachTip" class="coach-tip" role="dialog" aria-label="Dica de boas-vindas">
+        <div class="coach-title">👋 Primeira vez por aqui?</div>
+        <p class="coach-text">
+          Toque em <strong>“Nova Transferência”</strong> para simular uma transferência entre suas contas.
+          O PIN fictício é 2026.
+        </p>
+        <div class="coach-actions">
+          <button id="btnCoachSkip" class="coach-skip" type="button">Pular</button>
+          <button id="btnCoachOk" class="btn btn-primary coach-ok" type="button">Entendi</button>
         </div>
       </div>
 
@@ -1287,14 +1301,28 @@
     }
     function positionCoachTip() {
       const tip = document.getElementById("coachTip");
-      const r = document.getElementById("btnGoTransfer").getBoundingClientRect();
+      const button = document.getElementById("btnGoTransfer").getBoundingClientRect();
+      const width = document.documentElement.clientWidth;
+      const height = window.innerHeight;
+      const margin = 12;
       const gap = 14;
-      let top = r.bottom + gap;
-      const maxLeft = window.innerWidth - tip.offsetWidth - 16;
-      const left = Math.min(Math.max(16, r.left + r.width / 2 - tip.offsetWidth / 2), Math.max(16, maxLeft));
-      if (top + tip.offsetHeight > window.innerHeight - 12) {
-        top = Math.max(12, r.top - tip.offsetHeight - gap);
+      const tipWidth = tip.offsetWidth;
+      const tipHeight = tip.offsetHeight;
+      const buttonCenter = button.left + button.width / 2;
+      const left = Math.max(16, Math.min(buttonCenter - tipWidth / 2, width - tipWidth - 16));
+      let placement = "floating";
+      let top = Math.max(margin, (height - tipHeight) / 2);
+      if (button.bottom > 0 && button.top < height) {
+        if (button.bottom + gap + tipHeight <= height - margin) {
+          placement = "below";
+          top = button.bottom + gap;
+        } else if (button.top - gap - tipHeight >= margin) {
+          placement = "above";
+          top = button.top - gap - tipHeight;
+        }
       }
+      tip.dataset.placement = placement;
+      tip.style.setProperty("--coach-arrow-x", Math.max(16, Math.min(buttonCenter - left, tipWidth - 16)) + "px");
       tip.style.top = top + "px";
       tip.style.left = left + "px";
     }
@@ -1310,9 +1338,17 @@
     document.getElementById("coachOverlay").addEventListener("click", (e) => {
       if (e.target === document.getElementById("coachOverlay")) dismissCoachMark(false);
     });
-    window.addEventListener("resize", () => {
-      if (document.getElementById("coachOverlay").classList.contains("show")) positionCoachTip();
-    });
+    let coachPositionFrame = 0;
+    function queueCoachPosition() {
+      const overlay = document.getElementById("coachOverlay");
+      if (coachPositionFrame || !overlay.classList.contains("show")) return;
+      coachPositionFrame = requestAnimationFrame(() => {
+        coachPositionFrame = 0;
+        if (overlay.classList.contains("show")) positionCoachTip();
+      });
+    }
+    window.addEventListener("resize", queueCoachPosition);
+    window.addEventListener("scroll", queueCoachPosition, { passive: true });
     document.getElementById("btnBiometric").addEventListener("click", handleDemoLogin);
     document.getElementById("btnPasswordLogin").addEventListener("click", handleDemoLogin);
 
@@ -1334,6 +1370,7 @@
 
     // Go to New Transfer
     document.getElementById("btnGoTransfer").addEventListener("click", () => {
+      dismissCoachMark(false);
       showAlert("transferAlert", "");
       document.getElementById("amountInput").value = "";
       updateAmountPreview();
